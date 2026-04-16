@@ -1,0 +1,61 @@
+---
+- name: Configure Enterprise Servers
+  hosts: all
+  become: yes
+  vars_files:
+    - config.yaml
+
+  tasks:
+    # --- 3.1: Install and Configure Enterprise Service (Nginx) ---
+    - name: Ensure Nginx is installed (Debian/CentOS)
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Ensure Nginx is started and enabled
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    # --- 3.2: Install and Configure Monitoring Tool (Node Exporter) ---
+    
+    - name: Update apt cache (Debian/Ubuntu)
+      ansible.builtin.apt:
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Install EPEL repository and refresh cache (CentOS/RedHat)
+      ansible.builtin.dnf:
+        name: epel-release
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "RedHat"
+
+    - name: Install Node Exporter
+      ansible.builtin.package:
+        # This checks the OS and picks the correct package name automatically
+        name: "{{ 'prometheus-node-exporter' if ansible_os_family == 'Debian' else 'node_exporter' }}"
+        state: present
+
+    - name: Ensure Node Exporter is started
+      ansible.builtin.service:
+        # Matches the service name to the package name
+        name: "{{ 'prometheus-node-exporter' if ansible_os_family == 'Debian' else 'node_exporter' }}"
+        state: started
+        enabled: yes
+
+    # --- 4.4: Change MOTD ---
+    - name: Update the Message of the Day (MOTD)
+      ansible.builtin.copy:
+        dest: /etc/motd
+        content: "Ansible Managed by {{ ansible_managed_user }}\n"
+        owner: root
+        group: root
+        mode: '0644'
+
+  handlers:
+    - name: restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted

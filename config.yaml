@@ -1,0 +1,4 @@
+# config.yaml
+ansible_managed_user: "Roldan"
+nginx_port: 80
+monitoring_enabled: true
